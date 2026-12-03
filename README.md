@@ -5,7 +5,7 @@ A Google Tag Manager template for [GetCookies](https://getcookies.co), a Consent
 ## Features
 
 - **Full Google Consent Mode v2 Support** - Sets default consent state before any tags fire
-- **Real-time Consent Updates** - Instantly updates consent when users interact with the cookie banner
+- **Real-time Consent Updates** - Instantly updates consent when users interact with the cookie banner via `window.__GetCookiesGTM`
 - **All Consent Types Supported**:
   - `ad_storage` - Advertising cookies
   - `ad_user_data` - User data for advertising
@@ -13,7 +13,9 @@ A Google Tag Manager template for [GetCookies](https://getcookies.co), a Consent
   - `analytics_storage` - Analytics cookies
   - `functionality_storage` - Functionality cookies
   - `personalization_storage` - Personalization cookies
-- **Consent Persistence** - Automatically restores consent from localStorage on return visits
+  - `security_storage` - Security storage (always `granted`)
+- **Consent Persistence & Expiry Validation** - Restores `getcookies_consent` from `localStorage` on return visits only when the stored `expiry` timestamp has not expired
+- **Direct CDN Loader Injection** - Injects `https://api.getcookies.co/api/v1/widget/loader.js?id=<domainId>` with your configured Domain ID
 - **URL Passthrough** - Preserves ad click information when cookies are denied
 - **Ads Data Redaction** - Option to redact ad identifiers when consent is denied
 - **Configurable Defaults** - Set default consent state per category
@@ -23,10 +25,8 @@ A Google Tag Manager template for [GetCookies](https://getcookies.co), a Consent
 ### Step 1: Add the Template to GTM
 
 1. In Google Tag Manager, go to **Templates** → **Tag Templates**
-2. Click **New** and then click the three-dot menu → **Import**
-3. Download the template from: `https://api.getcookies.co/api/v1/gtm-template/download`
-4. Import the downloaded JSON file
-5. Click **Save**
+2. Search for **GetCookies CMP** in the Community Template Gallery, or click **New** → three-dot menu → **Import** and upload `template.tpl` (or download from `https://api.getcookies.co/api/v1/gtm-template/download`)
+3. Click **Save**
 
 ### Step 2: Create a GetCookies Tag
 
@@ -67,11 +67,22 @@ Click **Submit** in the top right to publish your changes.
 
 ## How It Works
 
-1. **On Page Load**: The template immediately sets all consent types to their default state (denied) before any other tags can fire
-2. **Check for Existing Consent**: If the user has previously given consent, it's restored from localStorage
-3. **Display Banner**: The GetCookies widget loads and displays the cookie consent banner
-4. **User Interaction**: When the user accepts or customizes their consent, the template updates Google's consent state in real-time
+1. **On Page Load**: If Consent Mode is enabled, the template immediately sets `url_passthrough` and all consent types to their default state (`denied` by default, `security_storage: 'granted'`) before any other tags can fire
+2. **Check for Existing Consent**: Reads `getcookies_consent` from `localStorage` and restores consent only if valid categories are present and the stored `expiry` has not passed
+3. **Display Banner**: Sets `window.__GETCOOKIES_DOMAIN_ID` and loads `https://api.getcookies.co/api/v1/widget/loader.js?id=<domainId>`
+4. **User Interaction**: When the user accepts or customizes their consent, the widget invokes `window.__GetCookiesGTM.updateConsent` to update Google's consent state and `ads_data_redaction` in real-time
 5. **Tags Fire Accordingly**: Tags with consent requirements only fire if the appropriate consent has been granted
+
+## Template Permissions
+
+The sandboxed GTM template requests only the permissions defined in `template.tpl`:
+
+- **Inject Scripts** (`inject_script`): `https://api.getcookies.co/*`, `https://getcookies.co/*`, `https://getcookies.co/static/*`
+- **Access Consent State** (`access_consent`): Read and write `ad_storage`, `ad_user_data`, `ad_personalization`, `analytics_storage`, `functionality_storage`, `personalization_storage`, `security_storage`
+- **Access Local Storage** (`access_local_storage`): Read-only access to `getcookies_consent`
+- **Write Data Layer** (`write_data_layer`): `ads_data_redaction`, `url_passthrough`
+- **Access Global Variables** (`access_globals`): Read and write `__GetCookiesGTM` and `__GETCOOKIES_DOMAIN_ID`
+- **Logging** (`logging`): Debug console output in preview/debug mode only
 
 ## Support
 
