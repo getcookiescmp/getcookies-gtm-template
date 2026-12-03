@@ -269,6 +269,7 @@ const localStorage = require('localStorage');
 const setInWindow = require('setInWindow');
 const logToConsole = require('logToConsole');
 const queryPermission = require('queryPermission');
+const getTimestampMillis = require('getTimestampMillis');
 
 // Configuration from template parameters
 const domainId = data.domainId;
@@ -290,10 +291,9 @@ const CONSENT_KEY = 'getcookies_consent';
 
 // Set up Google Consent Mode v2
 if (consentModeEnabled) {
-  // Set URL passthrough and developer ID
+  // Set URL passthrough
   gtagSet({
-    'url_passthrough': urlPassthrough,
-    'developer_id.dODAxZj': true
+    'url_passthrough': urlPassthrough
   });
 
   // Set default consent state (before any tags fire)
@@ -314,35 +314,33 @@ if (consentModeEnabled) {
   // Check for existing consent in localStorage
   if (queryPermission('access_local_storage', 'read', CONSENT_KEY)) {
     const storedConsent = localStorage.getItem(CONSENT_KEY);
+    const parsed = storedConsent ? JSON.parse(storedConsent) : null;
+    const isExpired = !!(parsed && parsed.expiry && parsed.expiry < getTimestampMillis());
 
-    if (storedConsent) {
-      const parsed = JSON.parse(storedConsent);
+    if (parsed && parsed.categories && !isExpired) {
+      const categories = parsed.categories;
+      const hasAnalytics = categories.indexOf('analytics') > -1;
+      const hasMarketing = categories.indexOf('marketing') > -1 || categories.indexOf('advertising') > -1;
+      const hasPreferences = categories.indexOf('preferences') > -1 || categories.indexOf('functional') > -1;
 
-      if (parsed && parsed.categories) {
-        const categories = parsed.categories;
-        const hasAnalytics = categories.indexOf('analytics') > -1;
-        const hasMarketing = categories.indexOf('marketing') > -1 || categories.indexOf('advertising') > -1;
-        const hasPreferences = categories.indexOf('preferences') > -1 || categories.indexOf('functional') > -1;
+      const consentUpdate = {
+        ad_storage: hasMarketing ? 'granted' : 'denied',
+        ad_user_data: hasMarketing ? 'granted' : 'denied',
+        ad_personalization: hasMarketing ? 'granted' : 'denied',
+        analytics_storage: hasAnalytics ? 'granted' : 'denied',
+        functionality_storage: hasPreferences ? 'granted' : 'denied',
+        personalization_storage: hasPreferences ? 'granted' : 'denied',
+        security_storage: 'granted'
+      };
 
-        const consentUpdate = {
-          ad_storage: hasMarketing ? 'granted' : 'denied',
-          ad_user_data: hasMarketing ? 'granted' : 'denied',
-          ad_personalization: hasMarketing ? 'granted' : 'denied',
-          analytics_storage: hasAnalytics ? 'granted' : 'denied',
-          functionality_storage: hasPreferences ? 'granted' : 'denied',
-          personalization_storage: hasPreferences ? 'granted' : 'denied',
-          security_storage: 'granted'
-        };
+      updateConsentState(consentUpdate);
+      logToConsole('GetCookies: Restored consent from storage', consentUpdate);
 
-        updateConsentState(consentUpdate);
-        logToConsole('GetCookies: Restored consent from storage', consentUpdate);
-
-        // Set ads data redaction based on marketing consent
-        const redactionValue = adsDataRedaction === 'dynamic' ? !hasMarketing : adsDataRedaction === true;
-        gtagSet({ 'ads_data_redaction': redactionValue });
-      }
+      // Set ads data redaction based on marketing consent
+      const redactionValue = adsDataRedaction === 'dynamic' ? !hasMarketing : adsDataRedaction === true;
+      gtagSet({ 'ads_data_redaction': redactionValue });
     } else {
-      // No stored consent - set initial ads data redaction (denied state)
+      // No stored consent or expired - set initial ads data redaction (denied state)
       const redactionValue = adsDataRedaction === 'dynamic' ? true : adsDataRedaction === true;
       gtagSet({ 'ads_data_redaction': redactionValue });
     }
@@ -739,10 +737,6 @@ ___WEB_PERMISSIONS___
               {
                 "type": 1,
                 "string": "url_passthrough"
-              },
-              {
-                "type": 1,
-                "string": "developer_id.dODAxZj"
               }
             ]
           }
@@ -938,6 +932,35 @@ scenarios:
 
     runCode(mockData);
 
+    assertApi('gtmOnSuccess').wasCalled();
+
+- name: Does not restore expired consent from localStorage
+  code: |-
+    const mockData = {
+      domainId: '12345678-1234-1234-1234-123456789012',
+      consentModeEnabled: true,
+      waitForUpdate: 500,
+      adsDataRedaction: 'dynamic'
+    };
+
+    const expiredConsent = JSON.stringify({
+      categories: ['necessary', 'analytics', 'marketing'],
+      expiry: 1000
+    });
+
+    let updated = false;
+    mock('setDefaultConsentState', function() {});
+    mock('updateConsentState', function() { updated = true; });
+    mock('gtagSet', function() {});
+    mock('localStorage', { getItem: function() { return expiredConsent; } });
+    mock('queryPermission', function() { return true; });
+    mock('getTimestampMillis', function() { return 2000; });
+    mock('setInWindow', function() {});
+    mock('injectScript', function(url, onSuccess) { onSuccess(); });
+
+    runCode(mockData);
+
+    assertThat(updated).isEqualTo(false);
     assertApi('gtmOnSuccess').wasCalled();
 
 
