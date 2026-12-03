@@ -1,6 +1,11 @@
 homepage: "https://getcookies.co"
 documentation: "https://getcookies.co/help/gtm-installation"
 versions:
+  - sha: cd6aec29eb34476444591ee07e4d197bca2ef080
+    changeNotes: |
+      - Check stored consent expiry before applying persisted consent state
+      - Load widget loader directly from https://api.getcookies.co
+      - Remove unconfirmed Google developer ID until issued by Google
   - sha: b74b9ef45c3e8cd18249f32b29cd9b25982370d6
     changeNotes: |
       Initial release of GetCookies CMP template.
