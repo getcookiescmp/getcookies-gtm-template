@@ -1,6 +1,11 @@
 homepage: "https://getcookies.co"
 documentation: "https://getcookies.co/help/gtm-installation"
 versions:
+  - sha: 4d39693ba99e06db81371b436a08f0b3a9be7629
+    changeNotes: |
+      - Align wait_for_update default to 2000 ms for Google Consent Mode v2
+      - Narrow inject_script permission strictly to https://api.getcookies.co/*
+      - Respect explicit boolean false ("Never redact") on adsDataRedaction
   - sha: cd6aec29eb34476444591ee07e4d197bca2ef080
     changeNotes: |
       - Check stored consent expiry before applying persisted consent state
