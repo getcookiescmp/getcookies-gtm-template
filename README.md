@@ -60,7 +60,7 @@ Click **Submit** in the top right to publish your changes.
 |--------|-------------|---------|
 | Domain ID | Your GetCookies domain identifier (required) | - |
 | Enable Google Consent Mode v2 | Integrate with Google's consent API | `true` |
-| Wait for update | Milliseconds to wait for consent before firing tags | `500` |
+| Wait for update | Milliseconds to wait for consent before firing tags | `2000` |
 | Redact ads data | Redact ad identifiers when consent denied | `dynamic` |
 | URL passthrough | Pass ad click info via URL when cookies denied | `true` |
 | Default consent states | Initial consent state per category | All `denied` |
@@ -77,7 +77,7 @@ Click **Submit** in the top right to publish your changes.
 
 The sandboxed GTM template requests only the permissions defined in `template.tpl`:
 
-- **Inject Scripts** (`inject_script`): `https://api.getcookies.co/*`, `https://getcookies.co/*`, `https://getcookies.co/static/*`
+- **Inject Scripts** (`inject_script`): `https://api.getcookies.co/*`
 - **Access Consent State** (`access_consent`): Read and write `ad_storage`, `ad_user_data`, `ad_personalization`, `analytics_storage`, `functionality_storage`, `personalization_storage`, `security_storage`
 - **Access Local Storage** (`access_local_storage`): Read-only access to `getcookies_consent`
 - **Write Data Layer** (`write_data_layer`): `ads_data_redaction`, `url_passthrough`

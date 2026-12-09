@@ -73,7 +73,7 @@ ___TEMPLATE_PARAMETERS___
         "name": "waitForUpdate",
         "displayName": "Wait for update (milliseconds)",
         "simpleValueType": true,
-        "defaultValue": 500,
+        "defaultValue": 2000,
         "valueValidators": [
           {
             "type": "NON_EMPTY"
@@ -82,7 +82,7 @@ ___TEMPLATE_PARAMETERS___
             "type": "NON_NEGATIVE_NUMBER"
           }
         ],
-        "help": "How long Google tags will wait for consent before firing in cookieless mode. Recommended: 500ms.",
+        "help": "How long Google tags will wait for consent before firing in cookieless mode. Recommended: 2000ms (the banner loads asynchronously and applies a returning visitor's choice).",
         "valueUnit": "milliseconds"
       },
       {
@@ -274,9 +274,9 @@ const getTimestampMillis = require('getTimestampMillis');
 // Configuration from template parameters
 const domainId = data.domainId;
 const consentModeEnabled = data.consentModeEnabled !== false;
-const waitForUpdate = data.waitForUpdate || 500;
+const waitForUpdate = data.waitForUpdate || 2000;
 const urlPassthrough = data.urlPassthrough !== false;
-const adsDataRedaction = data.adsDataRedaction || 'dynamic';
+const adsDataRedaction = data.adsDataRedaction !== undefined ? data.adsDataRedaction : 'dynamic';
 
 // Default consent values from settings
 const defaultAnalytics = data.defaultAnalytics || 'denied';
@@ -340,8 +340,8 @@ if (consentModeEnabled) {
       const redactionValue = adsDataRedaction === 'dynamic' ? !hasMarketing : adsDataRedaction === true;
       gtagSet({ 'ads_data_redaction': redactionValue });
     } else {
-      // No stored consent or expired - set initial ads data redaction (denied state)
-      const redactionValue = adsDataRedaction === 'dynamic' ? true : adsDataRedaction === true;
+      // No stored consent or expired - set initial ads data redaction based on default
+      const redactionValue = adsDataRedaction === 'dynamic' ? defaultAdStorage !== 'granted' : adsDataRedaction === true;
       gtagSet({ 'ads_data_redaction': redactionValue });
     }
   }
@@ -406,15 +406,7 @@ ___WEB_PERMISSIONS___
             "listItem": [
               {
                 "type": 1,
-                "string": "https://getcookies.co/*"
-              },
-              {
-                "type": 1,
                 "string": "https://api.getcookies.co/*"
-              },
-              {
-                "type": 1,
-                "string": "https://getcookies.co/static/*"
               }
             ]
           }
@@ -880,7 +872,7 @@ scenarios:
     const mockData = {
       domainId: '12345678-1234-1234-1234-123456789012',
       consentModeEnabled: true,
-      waitForUpdate: 500,
+      waitForUpdate: 2000,
       urlPassthrough: true,
       adsDataRedaction: 'dynamic',
       defaultAnalytics: 'denied',
@@ -894,11 +886,12 @@ scenarios:
     mock('setDefaultConsentState', function(consent) {
       assertThat(consent.ad_storage).isEqualTo('denied');
       assertThat(consent.analytics_storage).isEqualTo('denied');
-      assertThat(consent.wait_for_update).isEqualTo(500);
+      assertThat(consent.wait_for_update).isEqualTo(2000);
     });
 
     mock('gtagSet', function() {});
     mock('localStorage', { getItem: function() { return null; } });
+    mock('queryPermission', function() { return true; });
     mock('setInWindow', function() {});
     mock('injectScript', function(url, onSuccess) { onSuccess(); });
 
@@ -911,7 +904,7 @@ scenarios:
     const mockData = {
       domainId: '12345678-1234-1234-1234-123456789012',
       consentModeEnabled: true,
-      waitForUpdate: 500,
+      waitForUpdate: 2000,
       adsDataRedaction: 'dynamic'
     };
 
@@ -939,7 +932,7 @@ scenarios:
     const mockData = {
       domainId: '12345678-1234-1234-1234-123456789012',
       consentModeEnabled: true,
-      waitForUpdate: 500,
+      waitForUpdate: 2000,
       adsDataRedaction: 'dynamic'
     };
 
