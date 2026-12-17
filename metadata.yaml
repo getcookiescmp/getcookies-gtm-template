@@ -1,10 +1,5 @@
 homepage: "https://getcookies.co"
 documentation: "https://getcookies.co/help/gtm-installation"
 versions:
-  - sha: ea3bf07814ddcb9be441f0c96bc42e9b70742fb6
-    changeNotes: |
-      Initial release of GetCookies CMP template.
-      - Full Google Consent Mode v2 support (default & real-time update signals, wait_for_update 2000 ms)
-      - Restores valid persisted consent from localStorage before tags fire
-      - URL passthrough and configurable ads data redaction
-      - Loads widget strictly from https://api.getcookies.co/*
+  - sha: aa3d74fff767860364579d22182077399d1f9b29
+    changeNotes: Initial release of GetCookies CMP Community Template (Consent Initialization, Google Consent Mode v2 sync, wait_for_update 2000ms).
