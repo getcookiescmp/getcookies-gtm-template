@@ -316,8 +316,11 @@ if (consentModeEnabled) {
     const storedConsent = localStorage.getItem(CONSENT_KEY);
     const parsed = storedConsent ? JSON.parse(storedConsent) : null;
     const isExpired = !!(parsed && parsed.expiry && parsed.expiry < getTimestampMillis());
+    // A dismissed notice or an opt-out is not consent: the widget re-applies it
+    // once it knows the visitor is under opt-out / notice-only.
+    const impliedChoice = !!(parsed && (parsed.interaction === 'notice_dismissed' || parsed.interaction === 'opt_out'));
 
-    if (parsed && parsed.categories && !isExpired) {
+    if (parsed && parsed.categories && !isExpired && !impliedChoice) {
       const categories = parsed.categories;
       const hasAnalytics = categories.indexOf('analytics') > -1;
       const hasMarketing = categories.indexOf('marketing') > -1 || categories.indexOf('advertising') > -1;
@@ -948,6 +951,34 @@ scenarios:
     mock('localStorage', { getItem: function() { return expiredConsent; } });
     mock('queryPermission', function() { return true; });
     mock('getTimestampMillis', function() { return 2000; });
+    mock('setInWindow', function() {});
+    mock('injectScript', function(url, onSuccess) { onSuccess(); });
+
+    runCode(mockData);
+
+    assertThat(updated).isEqualTo(false);
+    assertApi('gtmOnSuccess').wasCalled();
+
+- name: Does not restore a dismissed notice or an opt-out from localStorage
+  code: |-
+    const mockData = {
+      domainId: '12345678-1234-1234-1234-123456789012',
+      consentModeEnabled: true,
+      waitForUpdate: 2000,
+      adsDataRedaction: 'dynamic'
+    };
+
+    const dismissedNotice = JSON.stringify({
+      categories: ['necessary', 'analytics', 'marketing'],
+      interaction: 'notice_dismissed'
+    });
+
+    let updated = false;
+    mock('setDefaultConsentState', function() {});
+    mock('updateConsentState', function() { updated = true; });
+    mock('gtagSet', function() {});
+    mock('localStorage', { getItem: function() { return dismissedNotice; } });
+    mock('queryPermission', function() { return true; });
     mock('setInWindow', function() {});
     mock('injectScript', function(url, onSuccess) { onSuccess(); });
 
