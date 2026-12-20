@@ -1,5 +1,7 @@
 homepage: "https://getcookies.co"
 documentation: "https://getcookies.co/help/gtm-installation"
 versions:
+  - sha: ff5d640807147d22c928e85fd613be0e17841e57
+    changeNotes: A stored dismissed notice (notice_dismissed) or US opt-out is no longer restored as consent.
   - sha: aa3d74fff767860364579d22182077399d1f9b29
     changeNotes: Initial release of GetCookies CMP Community Template (Consent Initialization, Google Consent Mode v2 sync, wait_for_update 2000ms).
